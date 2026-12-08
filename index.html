@@ -1,0 +1,165 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CSDT Smart Assistant</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f2f4f7;color:#172033}
+header{background:#101827;color:white;padding:22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-size:21px;font-weight:bold}
+.subtitle{color:#b9c4d5;font-size:12px;margin-top:5px}
+select,input,button{font:inherit}
+select{padding:9px;border-radius:8px}
+main{max-width:850px;margin:35px auto;padding:0 16px}
+.intro,.chat{background:white;padding:24px;border-radius:16px;margin-bottom:18px;box-shadow:0 5px 20px #1522380d}
+h1{font-size:27px}
+.muted{color:#687386;line-height:1.6}
+.categories{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:20px}
+.category{text-align:left;padding:16px;background:#f4f6fa;border:1px solid #e1e6ef;border-radius:11px;cursor:pointer;color:#172033}
+.category strong{display:block;margin-bottom:6px}
+.messages{min-height:190px;max-height:350px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;margin:18px 0}
+.message{padding:13px 15px;border-radius:12px;max-width:90%;line-height:1.55;white-space:pre-wrap}
+.bot{background:#edf1f7;align-self:flex-start}
+.user{background:#173b64;color:white;align-self:flex-end}
+.input-row{display:flex;gap:9px}
+input{min-width:0;flex:1;padding:13px;border:1px solid #ccd3df;border-radius:9px}
+.send{border:0;border-radius:9px;padding:0 20px;background:#173b64;color:white;cursor:pointer}
+.notice{font-size:12px;color:#687386;line-height:1.5;margin-top:14px}
+footer{text-align:center;color:#687386;font-size:12px;padding:25px}
+@media(max-width:520px){.categories{grid-template-columns:1fr}.input-row{flex-direction:column}.send{padding:13px}}
+</style>
+</head>
+<body>
+<header>
+<div>
+<div class="brand">CSDT | Smart Assistant</div>
+<div class="subtitle">Centro de Servicios Documentales y Tramitología</div>
+</div>
+<select id="language" onchange="changeLanguage()">
+<option value="es">Español</option>
+<option value="en">English</option>
+</select>
+</header>
+<main>
+<section class="intro">
+<h1 id="welcome">¿En qué podemos ayudarte?</h1>
+<p class="muted" id="description">Soy el asistente digital de CSDT. Puedo orientarte sobre trámites administrativos, documentos y servicios.</p>
+<div class="categories">
+<button class="category" onclick="askCategory('petition')"><strong id="c1">📄 Derechos de petición</strong><span id="d1">Solicitudes y documentos formales</span></button>
+<button class="category" onclick="askCategory('property')"><strong id="c2">🏠 Trámites inmobiliarios</strong><span id="d2">Escrituras y certificados</span></button>
+<button class="category" onclick="askCategory('benefits')"><strong id="c3">🎓 Becas y beneficios</strong><span id="d3">Programas y ayudas públicas</span></button>
+<button class="category" onclick="askCategory('health')"><strong id="c4">⚕️ Salud y seguridad social</strong><span id="d4">Afiliaciones y solicitudes</span></button>
+</div>
+</section>
+<section class="chat">
+<strong id="chatTitle">Conversación con CSDT</strong>
+<div class="messages" id="messages">
+<div class="message bot" id="initialMessage">¡Hola! Cuéntame qué trámite necesitas realizar.</div>
+</div>
+<div class="input-row">
+<input id="question" type="text" placeholder="Escribe tu consulta aquí..." onkeydown="if(event.key==='Enter')sendMessage()">
+<button class="send" id="sendButton" onclick="sendMessage()">Enviar</button>
+</div>
+<p class="notice" id="notice">Este asistente ofrece orientación general. No sustituye asesoría profesional ni garantiza resultados de trámites. No ingreses datos personales, contraseñas o documentos privados.</p>
+</section>
+</main>
+<footer>© 2026 CSDT – Centro de Servicios Documentales y Tramitología</footer>
+<script>
+const translations={
+es:{
+welcome:"¿En qué podemos ayudarte?",
+description:"Soy el asistente digital de CSDT. Puedo orientarte sobre trámites administrativos, documentos y servicios.",
+chat:"Conversación con CSDT",
+initial:"¡Hola! Cuéntame qué trámite necesitas realizar.",
+placeholder:"Escribe tu consulta aquí...",send:"Enviar",
+notice:"Este asistente ofrece orientación general. No sustituye asesoría profesional ni garantiza resultados de trámites. No ingreses datos personales, contraseñas o documentos privados.",
+categories:[
+["📄 Derechos de petición","Solicitudes y documentos formales"],
+["🏠 Trámites inmobiliarios","Escrituras y certificados"],
+["🎓 Becas y beneficios","Programas y ayudas públicas"],
+["⚕️ Salud y seguridad social","Afiliaciones y solicitudes"]],
+answers:{
+petition:"Los derechos de petición permiten solicitar información, documentos o respuestas a entidades y autoridades. Podemos orientarte sobre la estructura de una solicitud y sus documentos de soporte. ¿Qué necesitas solicitar?",
+property:"Podemos orientarte sobre certificados de tradición y libertad, búsqueda de escrituras públicas y documentación de inmuebles. ¿Qué documento necesitas localizar?",
+benefits:"Podemos orientarte sobre programas de becas, subsidios y beneficios públicos, sus requisitos y procedimientos. ¿Qué programa te interesa?",
+health:"Podemos orientarte sobre solicitudes administrativas de salud, afiliaciones, pensiones y seguridad social. ¿Cuál es tu trámite?",
+unknown:"Puedo orientarte sobre derechos de petición, trámites inmobiliarios, becas, beneficios públicos, salud y seguridad social. Cuéntame un poco más sobre lo que necesitas."
+}},
+en:{
+welcome:"How can we help you?",
+description:"I am CSDT's digital assistant. I can guide you through administrative procedures, documents and services.",
+chat:"Chat with CSDT",
+initial:"Hello! Tell me which procedure you need help with.",
+placeholder:"Type your question here...",send:"Send",
+notice:"This assistant provides general guidance. It does not replace professional advice or guarantee administrative outcomes. Do not enter personal data, passwords or private documents.",
+categories:[
+["📄 Formal petitions","Requests and formal documents"],
+["🏠 Property procedures","Deeds and property certificates"],
+["🎓 Scholarships and benefits","Public programs and assistance"],
+["⚕️ Healthcare and social security","Registrations and requests"]],
+answers:{
+petition:"Formal petitions allow individuals to request information, documents or responses from authorities. We can guide you through the structure and supporting documents. What would you like to request?",
+property:"We can guide you through property records, public deeds and property documentation searches. Which document do you need?",
+benefits:"We can provide guidance about scholarships, subsidies and public benefit programs. Which program interests you?",
+health:"We can guide you through healthcare requests, registrations, pensions and social security. What do you need help with?",
+unknown:"I can help with formal petitions, property procedures, scholarships, public benefits, healthcare and social security. Please tell me a little more."
+}}
+};
+let currentLanguage="es";
+function addMessage(text,type){
+const box=document.createElement("div");
+box.className="message "+type;
+box.textContent=text;
+document.getElementById("messages").appendChild(box);
+box.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function getAnswer(question){
+const q=question.toLowerCase();
+const groups={
+petition:["petición","peticion","derecho","solicitud","petition","request"],
+property:["escritura","inmueble","predio","tradición","tradicion","property","deed"],
+benefits:["beca","subsidio","icetex","beneficio","scholarship","benefit"],
+health:["salud","eps","pensión","pension","arl","health","social security"]
+};
+for(const key in groups){
+if(groups[key].some(word=>q.includes(word)))
+return translations[currentLanguage].answers[key];
+}
+return translations[currentLanguage].answers.unknown;
+}
+function sendMessage(){
+const input=document.getElementById("question");
+const question=input.value.trim();
+if(!question)return;
+addMessage(question,"user");
+addMessage(getAnswer(question),"bot");
+input.value="";
+}
+function askCategory(key){
+const index={petition:0,property:1,benefits:2,health:3}[key];
+addMessage(translations[currentLanguage].categories[index][0],"user");
+addMessage(translations[currentLanguage].answers[key],"bot");
+}
+function changeLanguage(){
+currentLanguage=document.getElementById("language").value;
+const t=translations[currentLanguage];
+document.documentElement.lang=currentLanguage;
+document.getElementById("welcome").textContent=t.welcome;
+document.getElementById("description").textContent=t.description;
+document.getElementById("chatTitle").textContent=t.chat;
+document.getElementById("question").placeholder=t.placeholder;
+document.getElementById("sendButton").textContent=t.send;
+document.getElementById("notice").textContent=t.notice;
+for(let i=0;i<4;i++){
+document.getElementById("c"+(i+1)).textContent=t.categories[i][0];
+document.getElementById("d"+(i+1)).textContent=t.categories[i][1];
+}
+document.getElementById("messages").innerHTML='<div class="message bot" id="initialMessage"></div>';
+document.getElementById("initialMessage").textContent=t.initial;
+}
+</script>
+</body>
+</html>
